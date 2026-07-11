@@ -1,0 +1,13 @@
+# Indicadores de Compromiso (IOC) offline de Centinela.
+# Empaquetado en el repo, sin red saliente. El usuario puede añadir los suyos.
+#
+# NOTA: las IPs de ejemplo son DOCUMENTALES (rangos de documentación RFC5737 /
+# TEST-NET). NO son C2 reales. Sustituye por IOCs verificados antes de usar
+# threat-intel en producción.
+ips:
+  - ip: 203.0.113.66
+    type: c2
+    note: "Ejemplo documental C2 (TEST-NET-3). Sustituir por IOC real."
+  - ip: 198.51.100.77
+    type: malware
+    note: "Ejemplo documental malware (TEST-NET-2). Sustituir por IOC real."

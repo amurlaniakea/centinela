@@ -1,0 +1,19 @@
+[Unit]
+Description=Centinela — aplica contención confirmada por el agente de IA
+Documentation=https://github.com/amurlaniakea/centinela#readme
+
+[Service]
+Type=oneshot
+User=centinela
+Group=centinela
+AmbientCapabilities=CAP_NET_ADMIN CAP_KILL
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_KILL
+NoNewPrivileges=true
+StandardInput=null
+StandardOutput=journal
+StandardError=journal
+Environment=CENTINELA_STATE_DIR=/var/lib/centinela
+Environment=CENTINELA_AGENT_GROUP=centinela-agent
+# Lee confirmaciones del agente y aplica SOLO si ref_id es válido (Fase 5).
+# No usa input(): es seguro en daemon. Se invoca por centinela-agent-poll.timer.
+ExecStart=/opt/centinela/venv/bin/centinela agent-poll

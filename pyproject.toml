@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "centinela"
+version = "0.7.0"
+description = "Centinela de ciberseguridad personal (Linux/WSL)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "AGPL-3.0-or-later" }
+authors = [{ name = "Pedro Sordo Martínez", email = "amurlaniakea@gmail.com" }]
+dependencies = [
+    "rich",
+    "pyyaml",
+]
+
+[project.scripts]
+centinela = "centinela.cli:main"
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "ruff",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["centinela*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+
+[tool.ruff.lint.per-file-ignores]
+# Los tests contienen strings literales de ejemplo (salida de `ss`) que superan
+# line-length; no es código, es dato. Se ignora E501 solo en tests.
+"tests/**" = ["E501"]

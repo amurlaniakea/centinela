@@ -1,0 +1,12 @@
+[Unit]
+Description=Centinela — timer de contención por agente (OPT-IN, no activado)
+Documentation=https://github.com/amurlaniakea/centinela#readme
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=30s
+Persistent=false
+Unit=centinela-agent-poll.service
+
+[Install]
+WantedBy=timers.target

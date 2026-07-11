@@ -1,0 +1,32 @@
+# Entorno virtual y dependencias
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Estado persistente de Centinela (runtime, no fuente)
+.centinela/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Artifacts de pruebas / estado temporal
+.pytest_cache/
+/tmp/
+
+# Editor / SO
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# No commitear secretos ni credenciales
+.env
+*.secret

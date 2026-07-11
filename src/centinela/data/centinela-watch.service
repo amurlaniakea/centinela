@@ -1,0 +1,24 @@
+[Unit]
+Description=Centinela — centinela de ciberseguridad personal (watch)
+After=network.target
+Documentation=https://github.com/amurlaniakea/centinela#readme
+
+[Service]
+Type=simple
+User=centinela
+Group=centinela
+# Sin AmbientCapabilities: watch SOLO vigila/alerta/escribe outbox.jsonl.
+# Nunca aplica contención (eso es agent-poll, que SÍ tiene capabilities y
+# está desactivado por defecto). Principio de menor privilegio.
+NoNewPrivileges=true
+StandardInput=null
+StandardOutput=journal
+StandardError=journal
+Environment=CENTINELA_STATE_DIR=/var/lib/centinela
+Environment=CENTINELA_AGENT_GROUP=centinela-agent
+ExecStart=/opt/centinela/venv/bin/centinela watch
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
