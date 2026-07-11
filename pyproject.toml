@@ -29,6 +29,9 @@ dev = [
 where = ["src"]
 include = ["centinela*"]
 
+[tool.setuptools.package-data]
+centinela = ["data/*.yaml"]
+
 [tool.ruff]
 line-length = 100
 target-version = "py310"
