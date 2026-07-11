@@ -23,6 +23,11 @@ STORE_PATH = STORE_DIR / "store.db"
 
 
 def init_store() -> None:
+    """Crea la tabla events si no existe y aplica migraciones idempotentes.
+
+    Las columnas pid/remote_ip/notify_id/proc se añaden solo si faltan, para
+    soportar upgrades desde esquemas de fases anteriores sin perder datos.
+    """
     STORE_DIR.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(STORE_PATH))
     try:
