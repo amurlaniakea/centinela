@@ -73,9 +73,11 @@ def log_event(f: "Finding", notify_id: str | None = None) -> None:
     conn = sqlite3.connect(str(STORE_PATH))
     try:
         conn.execute(
-            "INSERT INTO events (ts, severity, kind, summary, detail, pid, remote_ip, notify_id, proc) "
+            "INSERT INTO events (ts, severity, kind, summary, detail, pid, "
+            "remote_ip, notify_id, proc) "
             "VALUES (?,?,?,?,?,?,?,?,?)",
-            (f.ts, f.severity, f.kind, f.summary, f.detail, f.pid, f.remote_ip, notify_id, proc_name),
+            (f.ts, f.severity, f.kind, f.summary, f.detail, f.pid,
+             f.remote_ip, notify_id, proc_name),
         )
         conn.commit()
     finally:
