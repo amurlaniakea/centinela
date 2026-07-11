@@ -59,7 +59,7 @@ python3 -m venv "$VENV"
 if [[ -f requirements.txt ]]; then
     "$VENV/bin/pip" install --quiet -r requirements.txt
 fi
-"$VENV/bin/pip" install --quiet -e .
+"$VENV/bin/pip" install --quiet .
 
 # Paso 4: directorio de estado con permisos de grupo
 install -d -m 0770 -o "$SERVICE_USER" -g "$AGENT_GROUP" "$STATE_DIR"

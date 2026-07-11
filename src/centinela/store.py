@@ -3,9 +3,11 @@
 Versión definitiva (reconstruida a spec tras conflicto de concurrencia de
 los builders, y consolidada para NO duplicar la dataclass Finding).
 La dataclass ``Finding`` es ÚNICA y vive en ``engine.py``; aquí se importa.
-Campos persistidos: id, ts, severity, kind, summary, detail, pid, remote_ip
-(``raw`` no se persiste, según contrato del spec.md; ``pid``/``remote_ip`` son
-estructurados para la contención, no se re-parsean del texto).
+Campos persistidos: id, ts, severity, kind, summary, detail, pid, remote_ip,
+proc (nombre del proceso resuelto desde /proc/<pid>/comm; truncado a 15 chars,
+ver M1), notify_id (raw no se persiste, según contrato del spec.md;
+pid/remote_ip/proc son estructurados para la contención y el watch, no se
+re-parsean del texto).
 """
 from __future__ import annotations
 
@@ -47,18 +49,33 @@ def init_store() -> None:
             conn.execute("ALTER TABLE events ADD COLUMN remote_ip TEXT")
         if "notify_id" not in cols:
             conn.execute("ALTER TABLE events ADD COLUMN notify_id TEXT")
+        if "proc" not in cols:
+            conn.execute("ALTER TABLE events ADD COLUMN proc TEXT")
         conn.commit()
     finally:
         conn.close()
 
 
 def log_event(f: "Finding", notify_id: str | None = None) -> None:
+    # Resuelve el nombre del proceso desde /proc/<pid>/comm para enriquecer el
+    # hallazgo (permite filtros de watch por proceso, no solo por IP). comm
+    # esta truncado a 15 chars por el kernel (TASK_COMM_LEN), igual que la
+    # limitacion M1 de kill_proc: es una senal debil, no exe/cmdline completo.
+    # Fallback None si el pid no existe ya o no se puede leer (no rompe el log).
+    proc_name = None
+    if f.pid:
+        try:
+            proc_name = (
+                Path(f"/proc/{f.pid}/comm").read_text().strip() or None
+            )
+        except (OSError, FileNotFoundError):
+            proc_name = None
     conn = sqlite3.connect(str(STORE_PATH))
     try:
         conn.execute(
-            "INSERT INTO events (ts, severity, kind, summary, detail, pid, remote_ip, notify_id) "
-            "VALUES (?,?,?,?,?,?,?,?)",
-            (f.ts, f.severity, f.kind, f.summary, f.detail, f.pid, f.remote_ip, notify_id),
+            "INSERT INTO events (ts, severity, kind, summary, detail, pid, remote_ip, notify_id, proc) "
+            "VALUES (?,?,?,?,?,?,?,?,?)",
+            (f.ts, f.severity, f.kind, f.summary, f.detail, f.pid, f.remote_ip, notify_id, proc_name),
         )
         conn.commit()
     finally:
@@ -101,7 +118,7 @@ def get_finding_by_notify_id(notify_id: str) -> "dict | None":
     conn = sqlite3.connect(str(STORE_PATH))
     try:
         cur = conn.execute(
-            "SELECT ts, severity, kind, summary, detail, pid, remote_ip FROM events "
+            "SELECT ts, severity, kind, summary, detail, pid, remote_ip, proc FROM events "
             "WHERE notify_id = ? ORDER BY ts DESC LIMIT 1",
             (notify_id,),
         )
@@ -116,6 +133,7 @@ def get_finding_by_notify_id(notify_id: str) -> "dict | None":
             "detail": row[4],
             "pid": row[5],
             "remote_ip": row[6],
+            "proc": row[7],
         }
     finally:
         conn.close()
@@ -139,7 +157,7 @@ def get_last_finding_by_kind(kind: str) -> "dict | None":
     conn = sqlite3.connect(str(STORE_PATH))
     try:
         cur = conn.execute(
-            "SELECT ts, severity, kind, summary, detail, pid, remote_ip FROM events "
+            "SELECT ts, severity, kind, summary, detail, pid, remote_ip, proc FROM events "
             "WHERE kind = ? ORDER BY ts DESC LIMIT 1",
             (kind,),
         )
@@ -154,6 +172,7 @@ def get_last_finding_by_kind(kind: str) -> "dict | None":
             "detail": row[4],
             "pid": row[5],
             "remote_ip": row[6],
+            "proc": row[7],
         }
     finally:
         conn.close()
