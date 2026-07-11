@@ -161,6 +161,23 @@ def collect_listening_ports() -> list[PortInfo]:
     return results
 
 
+def _classify_direction(state: str, is_external: bool, local_port,
+                        listening_ports: set) -> str:
+    """Heurística de dirección (ver docstring de collect_connections).
+
+    Inbound PRIMERO: si hay un servidor local escuchando en ese puerto, la
+    conexión ESTAB a IP externa es ENTRANTE (alguien se conectó a nuestro
+    servicio), no salida. Esta rama debe evaluarse antes que la outbound
+    genérica, o queda como código muerto (bug hallado en auditoría 2026-07-11:
+    el `if` anterior ya consumía todo ESTAB).
+    """
+    if is_external and state == "ESTAB" and local_port in listening_ports:
+        return "inbound"
+    if is_external and state in ("ESTAB", "SYN-SENT"):
+        return "outbound"
+    return "other"
+
+
 def collect_connections() -> list[ConnInfo]:
     """Ejecuta ``ss -tunp`` y clasifica cada conexión con estado.
 
@@ -215,7 +232,7 @@ def collect_connections() -> list[ConnInfo]:
         if not state or state == "State":
             continue
         try:
-            local_addr, _local_port = _parse_ss_addr(local_field)
+            local_addr, local_port = _parse_ss_addr(local_field)
         except ValueError:
             continue
         try:
@@ -226,19 +243,7 @@ def collect_connections() -> list[ConnInfo]:
 
         remote_ip = remote_addr.split("%", 1)[0]
         is_external = _is_external_ip(remote_ip)
-
-        # Inbound PRIMERO: si hay un servidor local escuchando en ese puerto,
-        # la conexión ESTAB a IP externa es ENTRANTE (alguien se conectó a
-        # nuestro servicio), no salida. Esta rama debe evaluarse antes que la
-        # outbound genérica, o queda como código muerto (bug hallado en auditoría
-        # 2026-07-11: el `if` anterior ya consumía todo ESTAB).
-        if is_external and state == "ESTAB" and _local_port in listening_ports:
-            direction = "inbound"
-        elif is_external and state in ("ESTAB", "SYN-SENT"):
-            direction = "outbound"
-        else:
-            direction = "other"
-
+        direction = _classify_direction(state, is_external, local_port, listening_ports)
         results.append(
             ConnInfo(
                 pid=pid,

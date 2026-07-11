@@ -50,6 +50,88 @@ class Finding:
         }
 
 
+def _classify_connection(c, now: float, iocs: dict | None) -> Finding | None:
+    """Devuelve el Finding para una conexión (R1/R2) o None.
+
+    R2 (ESTAB saliente) SUPERSEDE a R1 para la misma conexión (no se emiten
+    ambos). La severidad es 'high' SOLO si la IP remota coincide con un IOC
+    de threat-intel; si no, 'medium' (revisión auditor: no elevar a high a ciegas).
+    """
+    if not (getattr(c, "is_external", False) and getattr(c, "direction", "") == "outbound"):
+        return None
+    remote = f"{c.remote_ip}:{c.remote_port}"
+    if getattr(c, "state", "") == "ESTAB":
+        # R2: conexión ESTABLISHED saliente a externo.
+        ioc = None
+        if iocs:
+            from centinela.threat_intel import match_ip
+
+            ioc = match_ip(c.remote_ip, iocs)
+        sev = "high" if ioc else "medium"
+        return Finding(
+            ts=now,
+            severity=sev,
+            kind="posible_c2",
+            summary=(
+                f"Conexión ESTABLISHED saliente a {remote} "
+                + (f"— C2 CONOCIDO [{ioc['type']}]: {ioc['note']}"
+                   if ioc else "— posible canal C2/exfiltración")
+            ),
+            detail=(
+                f"process={c.process} pid={c.pid} "
+                f"local_addr={c.local_addr} remote={remote} "
+                f"state={c.state}"
+                f"{(' ioc=' + ioc['ip']) if ioc else ''}"
+            ),
+            raw=repr(c),
+            pid=c.pid,
+            remote_ip=c.remote_ip,
+        )
+    # R1: conexión saliente a externo en estado no ESTAB.
+    return Finding(
+        ts=now,
+        severity="medium",
+        kind="conexion_salida",
+        summary=f"Conexión saliente a {remote} ({c.state})",
+        detail=(
+            f"process={c.process} pid={c.pid} "
+            f"local_addr={c.local_addr} remote={remote} "
+            f"state={c.state} direction={c.direction}"
+        ),
+        raw=repr(c),
+        pid=c.pid,
+        remote_ip=c.remote_ip,
+    )
+
+
+def _check_r3(procs, known: set, baseline_active: bool, now: float) -> list[Finding]:
+    """R3: procesos con red no habituales (name no en known) si la base NO está activa.
+
+    Si la base está activa, R3 se SUPRIME y baseline_change (diff) cubre la
+    señal. Evita doble hallazgo R3 + baseline_change en cualquier ruta.
+    """
+    findings: list[Finding] = []
+    if baseline_active:
+        return findings
+    for p in procs:
+        if getattr(p, "has_net", False) and p.name not in known:
+            findings.append(
+                Finding(
+                    ts=now,
+                    severity="low",
+                    kind="proc_red_nuevo",
+                    summary=(
+                        f"Proceso '{p.name}' (pid {p.pid}) "
+                        "con actividad de red no habitual"
+                    ),
+                    detail=f"cmdline={p.cmdline!r}",
+                    raw=repr(p),
+                    pid=p.pid,
+                )
+            )
+    return findings
+
+
 def evaluate(
     conns: list[ConnInfo],
     procs: list[ProcInfo],
@@ -81,90 +163,17 @@ def evaluate(
     findings: list[Finding] = []
     now = time.time()
 
-    # --- R1 / R2: reglas sobre conexiones ----------------------------------
-    # R2 (ESTAB saliente) SUPERSEDE a R1: no se emiten ambos findings para la
-    # misma conexión, para no duplicar eventos (ruido). R1 cubre el caso
-    # outbound en estado no ESTAB (p.ej. SYN-SENT); R2 cubre ESTAB.
+    # --- R1 / R2: reglas sobre conexiones ---
     for c in conns:
-        if getattr(c, "is_external", False) and getattr(c, "direction", "") == "outbound":
-            remote = f"{c.remote_ip}:{c.remote_port}"
-            if getattr(c, "state", "") == "ESTAB":
-                # R2: conexión ESTABLISHED saliente a externo.
-                # Severidad medium por defecto (revisión auditor: no high a ciegas,
-                # ver docstring). Se eleva a high SOLO si la IP remota coincide
-                # con un IOC de threat-intel (Fase 4).
-                ioc = None
-                if iocs:
-                    from centinela.threat_intel import match_ip
+        f = _classify_connection(c, now, iocs)
+        if f:
+            findings.append(f)
 
-                    ioc = match_ip(c.remote_ip, iocs)
-                sev = "high" if ioc else "medium"
-                findings.append(
-                    Finding(
-                        ts=now,
-                        severity=sev,
-                        kind="posible_c2",
-                        summary=(
-                            f"Conexión ESTABLISHED saliente a {remote} "
-                            + (f"— C2 CONOCIDO [{ioc['type']}]: {ioc['note']}"
-                               if ioc else "— posible canal C2/exfiltración")
-                        ),
-                        detail=(
-                            f"process={c.process} pid={c.pid} "
-                            f"local_addr={c.local_addr} remote={remote} "
-                            f"state={c.state}"
-                            f"{(' ioc=' + ioc['ip']) if ioc else ''}"
-                        ),
-                        raw=repr(c),
-                        pid=c.pid,
-                        remote_ip=c.remote_ip,
-                    )
-                )
-            else:
-                # R1: conexión saliente a externo en estado no ESTAB.
-                findings.append(
-                    Finding(
-                        ts=now,
-                        severity="medium",
-                        kind="conexion_salida",
-                        summary=f"Conexión saliente a {remote} ({c.state})",
-                        detail=(
-                            f"process={c.process} pid={c.pid} "
-                            f"local_addr={c.local_addr} remote={remote} "
-                            f"state={c.state} direction={c.direction}"
-                        ),
-                        raw=repr(c),
-                        pid=c.pid,
-                        remote_ip=c.remote_ip,
-                    )
-                )
-
-    # --- R3: procesos con red no habituales --------------------------------
-    # Criterio de "base activa" UNIFICADO en baseline.is_active() (importado
-    # arriba). Si la base NO está activa ({} recién instalado, o None), R3 SÍ
-    # dispara. Si está activa, R3 se SUPRIME y baseline_change (diff) cubre la
-    # señal. Evita doble hallazgo R3 + baseline_change en cualquier ruta.
-
+    # --- R3: procesos con red no habituales ---
     known = set()
     baseline_active = baseline_is_active(baseline) if baseline else False
     if baseline:
         known = set(baseline.get("known_processes") or set())
-    if not baseline_active:
-        for p in procs:
-            if getattr(p, "has_net", False) and p.name not in known:
-                findings.append(
-                    Finding(
-                        ts=now,
-                        severity="low",
-                        kind="proc_red_nuevo",
-                        summary=(
-                            f"Proceso '{p.name}' (pid {p.pid}) "
-                            "con actividad de red no habitual"
-                        ),
-                        detail=f"cmdline={p.cmdline!r}",
-                        raw=repr(p),
-                        pid=p.pid,
-                    )
-                )
+    findings.extend(_check_r3(procs, known, baseline_active, now))
 
     return findings
