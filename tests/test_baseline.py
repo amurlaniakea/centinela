@@ -1,8 +1,6 @@
 """Tests de línea base (baseline)."""
 from __future__ import annotations
 
-from pathlib import Path
-
 from centinela.baseline import diff, is_active, load, propose, save, suppresses
 from centinela.sensors.net import PortInfo
 from centinela.sensors.proc import ProcInfo
@@ -19,7 +17,7 @@ def _port(port, proto="tcp"):
 def test_propose_extracts_names_and_ports():
     procs = [_proc("chrome", 100), _proc("sshd", 200)]
     ports = [_port(22), _port(443)]
-    b = propose([], procs, ports)
+    b = propose(procs, ports)
     assert "chrome" in b["known_processes"]
     assert "sshd" in b["known_processes"]
     assert b["known_ports"][22] == "tcp"
@@ -87,7 +85,7 @@ def test_scan_suppresses_known_proc(monkeypatch):
     assert not [x for x in f if x.kind == "proc_red_nuevo"]
 
 
-def test_commit_shows_proposed_before_confirm(capsys, monkeypatch):
+def test_commit_shows_proposed_before_confirm(capsys, monkeypatch, tmp_path):
     # cmd_baseline_commit debe imprimir el contenido propuesto antes de preguntar,
     # y con 'n' no debe escribir el archivo.
     import builtins
@@ -95,9 +93,7 @@ def test_commit_shows_proposed_before_confirm(capsys, monkeypatch):
     import centinela.baseline as bl
     import centinela.cli as cli
 
-    tmp = Path("/tmp/centinela_bl_test.yaml")
-    if tmp.exists():
-        tmp.unlink()
+    tmp = tmp_path / "centinela_bl_test.yaml"
     monkeypatch.setattr(bl, "BASE_PATH", tmp)
     monkeypatch.setattr(cli.net, "collect_listening_ports", lambda: [_port(22)])
     monkeypatch.setattr(cli.proc, "collect_processes", lambda: [_proc("weirdapp", 5)])

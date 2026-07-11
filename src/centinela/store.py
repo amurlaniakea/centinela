@@ -73,7 +73,7 @@ def log_event(f: "Finding", notify_id: str | None = None) -> None:
             proc_name = (
                 Path(f"/proc/{f.pid}/comm").read_text().strip() or None
             )
-        except (OSError, FileNotFoundError):
+        except OSError:
             proc_name = None
     conn = sqlite3.connect(str(STORE_PATH))
     try:

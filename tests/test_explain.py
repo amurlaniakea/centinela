@@ -14,7 +14,8 @@ def _f(kind: str, summary: str = "", detail: str = "") -> Finding:
 def test_explain_posible_c2_legible():
     f = _f("posible_c2", summary="Conexión ESTABLISHED saliente", detail="remote=1.2.3.4:443")
     out = explain(f)
-    assert isinstance(out, str) and len(out) > 40
+    assert isinstance(out, str), "explain() debe devolver str"
+    assert len(out) > 40, "la explicación debe ser detallada"
     # debe estar en español y sin jerga críptica excesiva
     assert "conexión" in out.lower()
 

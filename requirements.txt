@@ -1,4 +1,4 @@
-rich
-pyyaml
-pytest
-ruff
+# Dependencias de runtime (fijadas para reproducibilidad / SonarCloud S8565)
+# Generado desde el venv de despliegue el 2026-07-11.
+rich==15.0.0
+PyYAML==6.0.3

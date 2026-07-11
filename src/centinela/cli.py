@@ -258,7 +258,7 @@ def cmd_learn(args) -> None:
     pids_with_net = {c.pid for c in net.collect_connections() if c.pid}
     for p in procs:
         p.has_net = p.pid in pids_with_net
-    proposed = baseline_propose([], procs, ports)
+    proposed = baseline_propose(procs, ports)
     console.print("[green]Línea base propuesta (no guardada):[/green]")
     console.print(f"  Procesos conocidos: {list(proposed['known_processes'].keys())}")
     console.print(f"  Puertos conocidos: {proposed['known_ports']}")
@@ -281,7 +281,7 @@ def cmd_baseline_commit(args) -> None:
     pids_with_net = {c.pid for c in net.collect_connections() if c.pid}
     for p in procs:
         p.has_net = p.pid in pids_with_net
-    proposed = baseline_propose([], procs, ports)
+    proposed = baseline_propose(procs, ports)
 
     # Mostrar siempre qué se va a guardar (antes de confirmar o en dry-run).
     console.print("[green]Línea base a guardar:[/green]")

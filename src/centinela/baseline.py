@@ -7,7 +7,7 @@ solo se guarda tras confirmación humana explícita (ver ``commit`` en la CLI).
 Contratos:
   * load() -> dict                (lee baseline.yaml o {})
   * save(b) -> None               (escribe YAML; SOLO tras confirmación)
-  * propose(conns, procs, ports) -> dict   (propone known_processes/known_ports)
+  * propose(procs, ports) -> dict   (propone known_processes/known_ports)
   * suppresses(b, proc_name) -> bool       (True si el proceso está en la base)
   * diff(b, procs) -> list[str]            (cambios vs la base: nuevos/desaparecidos)
 """
@@ -44,7 +44,7 @@ def save(b: dict) -> None:
         yaml.safe_dump(b, fh, sort_keys=False, allow_unicode=True)
 
 
-def propose(conns, procs, ports) -> dict:
+def propose(procs, ports) -> dict:
     """Propone una base desde el estado actual.
 
     known_processes: mapa nombre -> puerto/pids visto (de procs con red).

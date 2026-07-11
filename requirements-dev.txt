@@ -1,0 +1,6 @@
+# Dependencias de desarrollo/CI (fijadas para reproducibilidad / SonarCloud S8565)
+# Generado el 2026-07-11.
+-r requirements.txt
+pytest==9.1.1
+pytest-cov==7.0.0
+ruff==0.15.21
