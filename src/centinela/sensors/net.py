@@ -178,6 +178,46 @@ def _classify_direction(state: str, is_external: bool, local_port,
     return "other"
 
 
+def _parse_connection_line(line: str, listening_ports: set) -> ConnInfo | None:
+    """Parsea una línea de `ss` y devuelve un ConnInfo, o None si es inválida.
+
+    Aplica la heurística de dirección vía _classify_direction (inbound antes
+    que outbound; ver docstring de collect_connections y bug histórico de
+    código muerto 2026-07-11).
+    """
+    line = line.rstrip()
+    if not line.strip():
+        return None
+    # Columnas: Netid State Recv-Q Send-Q Local:Port Peer:Port [Process]
+    parts = line.split()
+    if len(parts) < 6:
+        return None
+    state = parts[1]
+    local_field = parts[4]
+    peer_field = parts[5]
+    proc_field = " ".join(parts[6:]) if len(parts) > 6 else ""
+    if not state or state == "State":
+        return None
+    try:
+        local_addr, local_port = _parse_ss_addr(local_field)
+    except ValueError:
+        return None
+    try:
+        remote_addr, remote_port = _parse_ss_addr(peer_field)
+    except ValueError:
+        return None
+    pid, process = _extract_pid_proc(proc_field)
+    remote_ip = remote_addr.split("%", 1)[0]
+    is_external = _is_external_ip(remote_ip)
+    direction = _classify_direction(state, is_external, local_port, listening_ports)
+    return ConnInfo(
+        pid=pid, process=process,
+        local_addr=local_addr, remote_addr=remote_addr,
+        remote_ip=remote_ip, remote_port=remote_port,
+        state=state, direction=direction, is_external=is_external,
+    )
+
+
 def collect_connections() -> list[ConnInfo]:
     """Ejecuta ``ss -tunp`` y clasifica cada conexión con estado.
 
@@ -218,43 +258,7 @@ def collect_connections() -> list[ConnInfo]:
 
     results: list[ConnInfo] = []
     for line in lines[1:]:
-        line = line.rstrip()
-        if not line.strip():
-            continue
-        # Columnas: Netid State Recv-Q Send-Q Local:Port Peer:Port [Process]
-        parts = line.split()
-        if len(parts) < 6:
-            continue
-        state = parts[1]
-        local_field = parts[4]
-        peer_field = parts[5]
-        proc_field = " ".join(parts[6:]) if len(parts) > 6 else ""
-        if not state or state == "State":
-            continue
-        try:
-            local_addr, local_port = _parse_ss_addr(local_field)
-        except ValueError:
-            continue
-        try:
-            remote_addr, remote_port = _parse_ss_addr(peer_field)
-        except ValueError:
-            continue
-        pid, process = _extract_pid_proc(proc_field)
-
-        remote_ip = remote_addr.split("%", 1)[0]
-        is_external = _is_external_ip(remote_ip)
-        direction = _classify_direction(state, is_external, local_port, listening_ports)
-        results.append(
-            ConnInfo(
-                pid=pid,
-                process=process,
-                local_addr=local_addr,
-                remote_addr=remote_addr,
-                remote_ip=remote_ip,
-                remote_port=remote_port,
-                state=state,
-                direction=direction,
-                is_external=is_external,
-            )
-        )
+        c = _parse_connection_line(line, listening_ports)
+        if c:
+            results.append(c)
     return results

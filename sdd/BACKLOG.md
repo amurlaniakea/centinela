@@ -81,6 +81,17 @@ Se actualiza al cerrar cada fase. NO borrar entradas cerradas: marcar como
   `test_i15_notify_single_row.py` confirma: tras scan+notify hay UNA sola fila
   para el hallazgo, con notify_id correcto. Verificado en host.
 
+- I16: **Patrón SonarCloud — falsos positivos revividos en re-análisis**
+  (auditoría SonarCloud 2026-07-11). Las 30 marcas `false-positive` de
+  `python:S1313` (IPs hardcoded en tests, datos de prueba legítimos) se
+  perdieron tras un nuevo análisis: SonarCloud genera un conjunto de issues
+  nuevo con keys propios y NO transfiere automáticamente las transiciones
+  salvo que reconozca el issue como "el mismo" (mismo archivo+línea+regla).
+  En ese análisis concreto volvieron a 0 de por sí, así que no hizo falta
+  reaplicar; pero en análisis futuros, si S1313 reaparece, re-marcar como
+  false-positive vía API (`issues/do_transition` transition=falsepositive).
+  Nota: no es regresión de código, es comportamiento de la plataforma.
+
 ## Decisiones de diseño confirmadas (usuario)
 
 - D1: Linux/WSL primero; Windows Fase 6.
