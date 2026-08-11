@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Pedro Sordo Martínez <amurlaniakea@gmail.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 """Sensor de procesos de Centinela.
 
 Lee /proc/[0-9]*/{stat,comm,cmdline} para enumerar los procesos del
