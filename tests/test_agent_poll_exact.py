@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Pedro Sordo Martínez <amurlaniakea@gmail.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 """Test de la cadena exacta ref_id -> hallazgo (cierra hueco de Fase 5)."""
 from __future__ import annotations
 

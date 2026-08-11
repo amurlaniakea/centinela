@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Pedro Sordo Martínez <amurlaniakea@gmail.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 """Threat intelligence de Centinela (híbrido).
 
 Por defecto: IOCs OFFLINE empaquetados en ``data/ioc.yaml`` (sin red saliente).

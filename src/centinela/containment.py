@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Pedro Sordo Martínez <amurlaniakea@gmail.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 """Contención de amenazas de Centinela.
 
 Funciones de contención REVERSIBLES y con dry-run. Nunca se ejecuta nada

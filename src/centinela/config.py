@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Pedro Sordo Martínez <amurlaniakea@gmail.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 """Carga de configuración de Centinela desde ~/.centinela/config.yaml.
 
 Versión definitiva (Builder A). Cumple el contrato del plan.md / spec.md:

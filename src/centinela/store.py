@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Pedro Sordo Martínez <amurlaniakea@gmail.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 """Almacén SQLite de eventos/hallazgos de Centinela.
 
 Versión definitiva (reconstruida a spec tras conflicto de concurrencia de

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Pedro Sordo Martínez <amurlaniakea@gmail.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 """Explicación de hallazgos en lenguaje plano (español claro).
 
 ``explain(finding)`` convierte un ``Finding`` técnico en un texto que cualquier

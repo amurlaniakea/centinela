@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Pedro Sordo Martínez <amurlaniakea@gmail.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 """Test de integración controlado para AC2.
 
 AC2 original: simular una conexión C2 controlada y verificar que Centinela la

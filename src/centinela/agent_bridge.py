@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Pedro Sordo Martínez <amurlaniakea@gmail.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 """Puente de agente de Centinela (canal JSONL local, sin red).
 
 Centinela notifica al agente de IA de la PC y recibe confirmación de contención
