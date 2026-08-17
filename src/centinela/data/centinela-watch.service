@@ -5,20 +5,17 @@ Documentation=https://github.com/amurlaniakea/centinela#readme
 
 [Service]
 Type=simple
-User=centinela
-Group=centinela
-# watch SOLO vigila/alerta/escribe outbox.jsonl — sin CAP_NET_ADMIN, sin
-# CAP_KILL, sin root: nunca puede contener por sí mismo (la contención es
-# agent-poll, desactivado por defecto, con su propio ref_id validado).
-# CAP_SYS_PTRACE es la capacidad MÍNIMA que permite a `ss -tnp` resolver
-# pid/proceso de conexiones de OTROS usuarios: sin ella, todas las entradas
-# del store quedan con proc=NULL y los filtros de watch por proceso no
-# funcionan. NOTA: AmbientCapabilities + NoNewPrivileges=yes son
-# incompatibles (systemd ignora las ambient); por eso NoNewPrivileges=no,
-# compensado con CapabilityBoundingSet acotado a esa única capacidad.
-NoNewPrivileges=no
-AmbientCapabilities=CAP_SYS_PTRACE
-CapabilityBoundingSet=CAP_SYS_PTRACE
+# watch corre como root por UNA razón VERIFICADA (2026-08-17): `ss -tp`
+# necesita resolver el proceso de conexiones de OTROS usuarios, y con
+# User=centinela + CAP_SYS_PTRACE el store seguía con proc=NULL (no basta
+# con ptrace a uid no-root para leer /proc/<pid>/fd ajeno; root sí).
+# Root está ACOTADO: CapabilityBoundingSet SIN CAP_KILL/CAP_NET_ADMIN/
+# CAP_SYS_ADMIN -> watch solo LEE y ALERTA; no puede contener ni tocar
+# red. NoNewPrivileges=yes impide escalada vía setuid en hijos.
+User=root
+Group=root
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_DAC_OVERRIDE CAP_DAC_READ_SEARCH CAP_SYS_PTRACE
 StandardInput=null
 StandardOutput=journal
 StandardError=journal
