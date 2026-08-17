@@ -95,8 +95,12 @@ agente de IA (`agent-poll`, solo con `ref_id` válido contra un hallazgo real).
 
 ## Seguridad por defecto
 
-- Usuario de sistema dedicado `centinela` (sin home, sin login). El daemon
-  `watch` corre **sin capabilities** (solo alerta).
+- Usuario root con **bounding acotado** (`CAP_DAC_OVERRIDE`,
+  `CAP_DAC_READ_SEARCH`, `CAP_SYS_PTRACE`; SIN `CAP_KILL`/`CAP_NET_ADMIN`/
+  `CAP_SYS_ADMIN`) + `NoNewPrivileges`. El daemon `watch` solo lee y alerta:
+  no puede contener ni tocar red. Se corre como root porque `ss -tp` no
+  resuelve el proceso de conexiones ajenas con CAP_SYS_PTRACE a uid no-root
+  (verificado 2026-08-17: store con proc=NULL).
 - `agent-poll` (oneshot, desactivado) tiene `CAP_NET_ADMIN`+`CAP_KILL` y solo se
   habilita con el timer opt-in.
 - Estado bajo `/var/lib/centinela` (`CENTINELA_STATE_DIR`).

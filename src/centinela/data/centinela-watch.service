@@ -5,12 +5,17 @@ Documentation=https://github.com/amurlaniakea/centinela#readme
 
 [Service]
 Type=simple
-User=centinela
-Group=centinela
-# Sin AmbientCapabilities: watch SOLO vigila/alerta/escribe outbox.jsonl.
-# Nunca aplica contención (eso es agent-poll, que SÍ tiene capabilities y
-# está desactivado por defecto). Principio de menor privilegio.
-NoNewPrivileges=true
+# watch corre como root por UNA razón VERIFICADA (2026-08-17): `ss -tp`
+# necesita resolver el proceso de conexiones de OTROS usuarios, y con
+# User=centinela + CAP_SYS_PTRACE el store seguía con proc=NULL (no basta
+# con ptrace a uid no-root para leer /proc/<pid>/fd ajeno; root sí).
+# Root está ACOTADO: CapabilityBoundingSet SIN CAP_KILL/CAP_NET_ADMIN/
+# CAP_SYS_ADMIN -> watch solo LEE y ALERTA; no puede contener ni tocar
+# red. NoNewPrivileges=yes impide escalada vía setuid en hijos.
+User=root
+Group=root
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_DAC_OVERRIDE CAP_DAC_READ_SEARCH CAP_SYS_PTRACE
 StandardInput=null
 StandardOutput=journal
 StandardError=journal
