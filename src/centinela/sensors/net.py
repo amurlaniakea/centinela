@@ -3,15 +3,22 @@
 Recolecta puertos en escucha y conexiones de red activas parseando la
 salida de ``ss`` (iproute2). No requiere root para ejecutar ``ss``, pero
 sin privilegios la columna ``Process`` puede venir vacía; en ese caso los
-campos ``pid``/``process`` se devuelven como ``None`` sin fallar.
+campos ``pid``/``process`` se devuelven como ``None`` sin fallar (y el
+store guarda ``proc=NULL``). Para la atribución de procesos de conexiones
+de OTROS usuarios, ``watch`` debe correr con ``CAP_SYS_PTRACE`` (ver
+``data/centinela-watch.service``); si falta, el sensor lo advierte UNA vez
+por proceso (fail-visible, no silencio).
 """
 
 from __future__ import annotations
 
 import ipaddress
+import logging
 import re
 import subprocess
 from dataclasses import dataclass
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -112,6 +119,20 @@ def _extract_pid_proc(proc_field: str) -> tuple[int | None, str | None]:
     proc_m = _PROC_RE.search(proc_field)
     process = proc_m.group(1) if proc_m else None
     return pid, process
+
+
+def _attribution_missing(conns: list) -> bool:
+    """True si NINGUNA conexión trae pid (ss sin permiso de ver procesos).
+
+    Fail-visible en lugar de silencioso: si el daemon corre sin
+    CAP_SYS_PTRACE, todas las conexiones llegan con pid=None y el store se
+    llena de proc=NULL (filtros de watch por proceso inútiles). Se advierte
+    una vez por proceso en collect_connections.
+    """
+    return bool(conns) and all(c.pid is None for c in conns)
+
+
+_WARNED_ATTRIBUTION = False
 
 
 # --- recolectores -----------------------------------------------------------
@@ -261,4 +282,15 @@ def collect_connections() -> list[ConnInfo]:
         c = _parse_connection_line(line, listening_ports)
         if c:
             results.append(c)
+
+    # Fail-visible: sin CAP_SYS_PTRACE el store se llena de proc=NULL y los
+    # filtros de watch por proceso no funcionan. Aviso UNA vez por proceso.
+    global _WARNED_ATTRIBUTION
+    if _attribution_missing(results) and not _WARNED_ATTRIBUTION:
+        _WARNED_ATTRIBUTION = True
+        logger.warning(
+            "ss no reporta el proceso de ninguna conexión (store con "
+            "proc=NULL). watch necesita CAP_SYS_PTRACE — ver "
+            "data/centinela-watch.service."
+        )
     return results

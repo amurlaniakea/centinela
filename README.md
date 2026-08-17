@@ -96,7 +96,9 @@ agente de IA (`agent-poll`, solo con `ref_id` válido contra un hallazgo real).
 ## Seguridad por defecto
 
 - Usuario de sistema dedicado `centinela` (sin home, sin login). El daemon
-  `watch` corre **sin capabilities** (solo alerta).
+  `watch` corre con la **única** capacidad `CAP_SYS_PTRACE` (atribución de
+  procesos para `ss`; sin `CAP_NET_ADMIN`, sin `CAP_KILL`, sin root — sigue
+  sin poder contener: solo alerta).
 - `agent-poll` (oneshot, desactivado) tiene `CAP_NET_ADMIN`+`CAP_KILL` y solo se
   habilita con el timer opt-in.
 - Estado bajo `/var/lib/centinela` (`CENTINELA_STATE_DIR`).
